@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>NetWalker — IOCs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">CYB</div>
+    <nav>
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="timeline.html">Timeline</a></li>
+        <li><a href="iocs.html">IOCs</a></li>
+        <li><a href="mitigation.html">Mitigação</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <h2 class="section-title">Indicadores de Comprometimento</h2>
+
+  <div class="card">
+    <p>Aqui estão exemplos educacionais de IOCs e regras de detecção para estudos.</p>
+
+    <div class="grid-2">
+      <div>
+        <h4>Domínios suspeitos</h4>
+        <ul>
+          <li>hxxp://example-netwalker[.]com</li>
+          <li>hxxps://malicious-site[.]org</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Hashes</h4>
+        <ul>
+          <li>SHA256: <code>abcd1234…</code></li>
+          <li>SHA256: <code>efgh5678…</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4>Exemplo simplificado de regra YARA</h4>
+<pre style="font-size:14px;background:#f0f0f0;padding:10px;border-radius:8px;overflow:auto">
+rule NetWalker_Sample {
+  strings:
+    $a = "NetWalker"
+    $b = { E8 ?? ?? ?? ?? 8B 4C 24 1C }
+  condition:
+    $a or $b
+}
+</pre>
+  </div>
+
+  <footer>
+    <p>© 2025 — IOCs fictícios e regra exemplificativa para fins educativos.</p>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NetWalker & Ransomware — Análise e Boas Práticas</title>
+  <meta name="description" content="Análise do NetWalker Ransomware, mitigação, timeline, técnicas e recomendações." />
+
+  <!-- Estilos principais - layout responsivo, dois lados, cores vermelho/azul -->
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --accent-blue: #0b4f8a;
+      --accent-red: #c92c2c;
+      --muted: #6b7280;
+      --max-width: 1400px;
+      --gap: 24px;
+      --radius: 14px;
+      --shadow: 0 8px 30px rgba(15,23,42,0.08);
+      --fluid-padding: clamp(16px, 3vw, 36px);
+      --font-sans: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font-sans);
+      background: linear-gradient(180deg, #eef3fb 0%, var(--bg) 100%);
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.45;
+    }
+
+    .wrap{
+      max-width: var(--max-width);
+      margin: 28px auto;
+      padding: var(--fluid-padding);
+    }
+
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      margin-bottom:22px;
+    }
+
+    .logo{
+      width:92px;
+      height:92px;
+      background: linear-gradient(135deg,var(--accent-blue),var(--accent-red));
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:white;
+      font-weight:700;
+      font-size:18px;
+      letter-spacing:0.6px;
+    }
+
+    .site-title h1{margin:0;font-size:20px}
+    .site-title p{margin:6px 0 0 0;color:var(--muted);font-size:14px}
+
+    /* Layout principal: duas colunas grandes (lado esquerdo conteúdo, direito sumário / recursos) */
+    .layout{
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap: var(--gap);
+      align-items:start;
+    }
+
+    /* Conteúdo principal (esquerdo) */
+    .main{
+      background:var(--card);
+      border-radius: var(--radius);
+      padding: clamp(20px, 3.2vw, 36px);
+      box-shadow: var(--shadow);
+    }
+
+    /* Barra lateral (direita) */
+    .aside{
+      position:sticky;
+      top:28px;
+      align-self:start;
+      background: linear-gradient(180deg,#ffffff,#fbfdff);
+      border-radius:12px;
+      padding:18px;
+      box-shadow: var(--shadow);
+      height:max-content;
+    }
+
+    /* Seções */
+    section{margin-bottom:28px}
+    .section-title{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .section-title h2{
+      margin:0;font-size:18px;color:var(--accent-blue)
+    }
+    .pill{
+      background:linear-gradient(90deg,var(--accent-red),var(--accent-blue));
+      color:white;padding:6px 10px;border-radius:999px;font-weight:600;font-size:13px;
+      box-shadow:0 6px 20px rgba(12,34,60,0.08);
+    }
+
+    p.lead{color:#0b2338;margin-top:6px}
+    .grid-2{
+      display:grid;grid-template-columns:repeat(2,1fr);gap:12px;
+    }
+
+    /* Cards e itens */
+    .card{
+      background: linear-gradient(180deg,#ffffff,#fcfdff);
+      padding:14px;border-radius:12px;border:1px solid rgba(11,79,138,0.06);
+    }
+
+    .img-hero{
+      width:100%;height:280px;border-radius:10px;object-fit:cover;display:block;margin-bottom:10px;
+      border:1px solid rgba(3,35,65,0.06);
+    }
+
+    /* Timeline */
+    .timeline{padding-left:12px;border-left:3px dashed rgba(11,79,138,0.12)}
+    .timeline .item{margin-bottom:14px;padding-left:12px}
+    .timeline .item h4{margin:0;font-size:15px;color:var(--accent-red)}
+    .timeline .item p{margin:6px 0 0 0;color:var(--muted);font-size:14px}
+
+    /* Table-like lists */
+    .ioctable{width:100%;border-collapse:collapse;font-size:14px}
+    .ioctable th{text-align:left;padding:8px 10px;background:#f6f9ff;border-bottom:1px solid rgba(11,79,138,0.04)}
+    .ioctable td{padding:8px 10px;border-bottom:1px dashed rgba(12,34,60,0.04);color:#123;vertical-align:top}
+
+    /* CTA */
+    .cta{
+      display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;
+    }
+    .btn{
+      padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;
+      box-shadow:0 10px 30px rgba(12,34,60,0.08);
+    }
+    .btn-primary{background:linear-gradient(90deg,var(--accent-blue),#08508f);color:white}
+    .btn-outline{background:transparent;border:2px solid var(--accent-red);color:var(--accent-red)}
+
+    footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Responsivo */
+    @media (max-width:980px){
+      .layout{grid-template-columns:1fr; }
+      .aside{position:relative;top:auto}
+      .img-hero{height:200px}
+      .logo{width:70px;height:70px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <div class="logo">CYBER</div>
+      <div class="site-title">
+        <h1>NetWalker — Análise & Boas Práticas</h1>
+        <p>Resumo técnico e estratégico sobre o ransomware NetWalker, sua atuação, técnicas e mitigação.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Conteúdo principal -->
+      <main class="main" role="main">
+        <!-- HERO -->
+        <section class="hero">
+          <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
+            <img src="https://images.unsplash.com/photo-1535223289827-42f1e9919769?w=1400&q=80&auto=format&fit=crop" alt="cybersecurity" class="img-hero" />
+            <div style="flex:1;min-width:220px">
+              <div class="pill">Ransomware • NetWalker</div>
+              <h2 style="margin:12px 0 6px 0">O que é, como age e como se proteger</h2>
+              <p class="lead">Um guia extenso baseado em relatórios técnicos sobre o NetWalker, cobrindo desde conceitos básicos de ransomware até timeline, técnicas e recomendações práticas de mitigação.</p>
+
+              <div class="cta" style="margin-top:12px">
+                <button class="btn btn-primary" onclick="window.scrollTo({top:600,behavior:'smooth'})">Ler análise completa</button>
+                <a class="btn btn-outline" href="#resources" style="text-decoration:none;padding-top:8px;display:inline-block">Recursos & Links</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 1: Definição -->
+        <section id="definicao">
+          <div class="section-title">
+            <h2>1. O que é Ransomware?</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Resumo técnico</div>
+          </div>
+
+          <div class="grid-2" style="gap:18px">
+            <div class="card">
+              <h3 style="margin-top:0">Conceito</h3>
+              <p>Ransomware é um tipo de malware que criptografa arquivos ou bloqueia sistemas, exigindo pagamento (tipicamente em criptomoeda) para liberar os dados. Existem variantes: crypto-, locker-, scareware e doxware (double extortion), sendo que o NetWalker usou duplo mecanismo de extorsão (exfiltra + criptografa).</p>
+              <p style="font-size:13px;color:var(--muted)">(Base: relatório técnico NetWalker — resumo e definições). :contentReference[oaicite:3]{index=3}</p>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0">Impactos</h3>
+              <ul style="margin:6px 0 0 18px;color:#093">
+                <li>Interrupção de serviços críticos (ex.: saúde).</li>
+                <li>Perda financeira, danos reputacionais e custos de recuperação.</li>
+                <li>Pressão crescente sobre seguradoras e resposta internacional complexa.</li>
+              </ul>
+              <p style="font-size:13px;color:var(--muted)">Detalhes e exemplos no relatório NetWalker. :contentReference[oaicite:4]{index=4}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 2: Caso NetWalker -->
+        <section id="netwalker-case">
+          <div class="section-title">
+            <h2>2. Caso: NetWalker (visão geral)</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">RaaS • Double extortion</div>
+          </div>
+
+          <div class="card">
+            <p>NetWalker foi descoberto em 2019 e operava como Ransomware-as-a-Service (RaaS). Atuou com foco em grandes alvos (hospitais, universidades, empresas) e ganhou destaque por usar a dupla extorsão — exfiltrar dados antes de criptografar e ameaçar vazamento caso a vítima não pagasse. O grupo associado (conhecido como Circus Spider) recrutava afiliados qualificados.</p>
+
+            <h4 style="margin-top:12px">Táticas principais</h4>
+            <ul>
+              <li>Entrada: spear-phishing e exploração de vulnerabilidades (ex.: dispositivos Citrix e outras CVEs exploradas).</li>
+              <li>Movimento lateral: uso de ferramentas legítimas (living-off-the-land), injeção de DLL, process hollowing.</li>
+              <li>Mecanismos de persitência, eliminação de backups e exfiltração prévia ao cifrador.</li>
+            </ul>
+
+            <p style="font-size:13px;color:var(--muted)">Fontes: apresentação técnica e relatório NetWalker. :contentReference[oaicite:5]{index=5} :contentReference[oaicite:6]{index=6}</p>
+          </div>
+        </section>
+
+        <!-- Seção 3: Timeline -->
+        <section id="timeline">
+          <div class="section-title">
+            <h2>3. Timeline resumida</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Eventos principais</div>
+          </div>
+
+          <div class="card timeline">
+            <div class="item">
+              <h4>Ago–Set 2019</h4>
+              <p>Primeiras amostras e início das operações. NetWalker identificado como variante Malito.</p>
+            </div>
+            <div class="item">
+              <h4>Mar–Jul 2020</h4>
+              <p>Transição para modelo RaaS; aumento de ataques durante a pandemia; exfiltração e pedidos milionários em BTC.</p>
+            </div>
+            <div class="item">
+              <h4>Set 2020</h4>
+              <p>Casos notórios: universidade dos EUA (pagamento alto) e ataque que afetou serviços e infraestrutura.</p>
+            </div>
+            <div class="item">
+              <h4>Jan–Mar 2021</h4>
+              <p>Ações internacionais: prisões e apreensões relacionadas a afiliados (ex.: Sebastien Vachon-Desjardins). Cooperação FBI/RCMP/Europol. :contentReference[oaicite:7]{index=7}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 4: IOCs e Mitigações -->
+        <section id="mitigacao">
+          <div class="section-title">
+            <h2>4. Técnicas, IOCs e mitigações</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Práticas defensivas</div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:8px">Indicadores e regras</h3>
+            <p>O relatório e o PPT trazem YARA rules, strings e IOCs específicos usados para detectar artefatos do NetWalker (ex.: regras publicadas no GitHub, assinaturas de strings). Ex.: CrowdStrike / YARA rule para identificar família NetWalker.</p>
+            <p style="font-size:13px;color:var(--muted)">Referências técnicas e regras. :contentReference[oaicite:8]{index=8}</p>
+
+            <h3 style="margin-top:12px">Controles recomendados (CIS / MITRE mapping)</h3>
+            <ul>
+              <li>CSC 4–6: Gestão de privilégios, configuração segura e análises de log.</li>
+              <li>CSC 8, 12: Defesa contra malware e limites de fronteira (network). </li>
+              <li>Backup isolado e validação periódica; segmentação de rede; hardening de serviços críticos.</li>
+            </ul>
+            <p style="font-size:13px;color:var(--muted)">Mapeamento das táticas NetWalker para MITRE ATT&CK e controles CIS. :contentReference[oaicite:9]{index=9}</p>
+          </div>
+        </section>
+
+        <!-- Seção 5: Perspectiva estratégica -->
+        <section id="estrategia">
+          <div class="section-title">
+            <h2>5. Visão estratégica</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Do técnico ao estratégico</div>
+          </div>
+
+          <div class="card">
+            <p>Além das medidas técnicas, a segurança cibernética requer coordenação estratégica: IPv6 como medida técnica de longo prazo, doutrina e cooperação internacional, e análise de fatores como anonimato e vulnerabilidades como elementos-chave do panorama. Estudos de análise estratégica (DEMATEL) indicam que estratégias técnicas (p.ex. IPv6) podem ter grande impacto sistêmico.</p>
+            <p style="font-size:13px;color:var(--muted)">Base: análise estratégica (NATO CCD COE). :contentReference[oaicite:10]{index=10}</p>
+          </div>
+        </section>
+
+        <!-- Seção 6: Recursos práticos -->
+        <section id="pratico">
+          <div class="section-title">
+            <h2>6. Checklist prático (rápido)</h2>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Ações de curto a médio prazo</div>
+          </div>
+
+          <div class="grid-2" style="gap:14px">
+            <div class="card">
+              <h4>Imediato (0–7 dias)</h4>
+              <ul>
+                <li>Isolar hosts suspeitos; coletar logs e imagens para análise forense.</li>
+                <li>Verificar patches críticos (Citrix, RDP, VPNs).</li>
+                <li>Restaurar backups verificados (off-site / air-gapped).</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h4>Médio prazo (7–90 dias)</h4>
+              <ul>
+                <li>Implementar detecção com YARA / EDR e revisar permissões administrativas.</li>
+                <li>Segmentação de rede e revisão de MFA para acessos privilegiados.</li>
+                <li>Plano de resposta a incidente e exercícios (table-top).</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 7: Gallery (imagens relacionadas) -->
+        <section id="gallery">
+          <div class="section-title"><h2>Galeria</h2></div>
+          <div class="grid-2">
+            <div class="card">
+              <img src="https://images.unsplash.com/photo-1545239351-1141bd82e8a6?w=1200&q=80&auto=format&fit=crop" alt="server room" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px" />
+              <strong>Servidores e infra</strong>
+              <p style="margin:8px 0 0 0;color:var(--muted)">Infraestruturas críticas visadas por operadores de ransomware.</p>
+            </div>
+
+            <div class="card">
+              <img src="https://images.unsplash.com/photo-1518779578993-ec3579fee39f?w=1200&q=80&auto=format&fit=crop" alt="hacker hands" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px" />
+              <strong>Phishing / engenharia social</strong>
+              <p style="margin:8px 0 0 0;color:var(--muted)">Spear-phishing continua sendo vetor principal de inicialização.</p>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          <p>Conteúdo resumido a partir de documentos técnicos e relatórios. Use este material como base informativa — para ações operacionais, envolva time de segurança e autoridades competentes.</p>
+        </footer>
+      </main>
+
+      <!-- Sidebar / recursos -->
+      <aside class="aside" id="resources">
+        <h3 style="margin-top:0">Recursos Rápidos</h3>
+
+        <div style="margin-top:10px" class="card">
+          <strong>Links úteis</strong>
+          <ul style="margin:8px 0 0 16px">
+            <li><a href="https://www.cisa.gov" target="_blank" rel="noopener">CISA — Cybersecurity & Infrastructure Security Agency</a></li>
+            <li><a href="https://www.fbi.gov/investigate/cyber" target="_blank" rel="noopener">FBI — Cyber Investigations</a></li>
+            <li><a href="https://www.crowdstrike.com" target="_blank" rel="noopener">CrowdStrike — pesquisas de malware</a></li>
+            <li><a href="https://www.bleepingcomputer.com" target="_blank" rel="noopener">BleepingComputer — notícias e IOCs</a></li>
+          </ul>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <strong>Arquivos usados</strong>
+          <p style="font-size:13px;color:var(--muted);margin:8px 0 0 0">
+            Conteúdo extraído dos PDFs enviados: relatório NetWalker (análises e efeitos), apresentação técnica NetWalker (táticas, timeline, YARA) e publicação sobre segurança estratégica (DEMATEL / IPv6). :contentReference[oaicite:11]{index=11} :contentReference[oaicite:12]{index=12} :contentReference[oaicite:13]{index=13}
+          </p>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <strong>Baixe / copie</strong>
+          <p style="font-size:13px;margin:8px 0;color:var(--muted)">Copie o HTML neste arquivo e abra em qualquer navegador. Para produção: separe CSS em arquivo próprio, otimize imagens e revise IOCs sensíveis.</p>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <strong>Contato / Nota</strong>
+          <p style="font-size:13px;color:var(--muted);margin:8px 0 0 0">Se quiser, eu adapto: adicionar páginas, um menu persistente, mais imagens (2–4 adicionais), ou gerar uma versão multi-página com navegação.</p>
+        </div>
+
+      </aside>
+    </div>
+
+  </div>
+</body>
+</html>
